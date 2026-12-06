@@ -10,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Server } from '../servers/server.entity.js';
 import { ServerStatus } from '../servers/server-status.enum.js';
+import { AlertEvaluationService } from '../alerts/alert-evaluation.service.js';
 import { Metric } from './entities/metric.entity.js';
 
 const SIMULATOR_INTERVAL = 'monitoring-simulator';
@@ -32,6 +33,7 @@ export class MonitoringSimulatorService
     private readonly serverRepository: Repository<Server>,
     @InjectRepository(Metric)
     private readonly metricRepository: Repository<Metric>,
+    private readonly alertEvaluationService: AlertEvaluationService,
   ) {
     const intervalSeconds = configService.getOrThrow<number>(
       'monitoring.intervalSeconds',
@@ -86,7 +88,10 @@ export class MonitoringSimulatorService
       const measurements = servers.map((server) =>
         this.createMeasurement(server, previousByServer.get(server.id)),
       );
-      await this.metricRepository.save(measurements);
+      const savedMeasurements = await this.metricRepository.save(measurements);
+      for (const measurement of savedMeasurements) {
+        await this.alertEvaluationService.evaluate(measurement);
+      }
       await this.cleanupExpiredMetrics();
     } catch (error) {
       const message =

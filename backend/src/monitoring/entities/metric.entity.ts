@@ -5,9 +5,11 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import type { Server } from '../../servers/server.entity.js';
+import type { Alert } from '../../alerts/entities/alert.entity.js';
 
 const percentageTransformer = {
   to: (value: number): number => value,
@@ -50,4 +52,7 @@ export class Metric {
   @ManyToOne('Server', 'metrics', { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'serverId' })
   server: Server;
+
+  @OneToMany('Alert', 'metric')
+  alerts: Alert[];
 }

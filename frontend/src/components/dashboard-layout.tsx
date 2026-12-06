@@ -5,14 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode } from "react";
 
 const navigation = [
-  { label: "Dashboard", href: "/dashboard", enabled: false },
+  { label: "Dashboard", href: "/dashboard", enabled: true },
   { label: "Teams", href: "/dashboard/teams", enabled: true },
   { label: "Projects", href: "/dashboard/projects", enabled: true },
   { label: "Environments", href: "/dashboard/environments", enabled: true },
   { label: "Servers", href: "/dashboard/servers", enabled: true },
   { label: "Applications", href: "/dashboard/applications", enabled: true },
   { label: "Monitoring", href: "/dashboard/monitoring", enabled: true },
-  { label: "Alerts", href: "#", enabled: false },
+  { label: "Alerts", href: "/dashboard/alerts", enabled: true },
+  { label: "Alert Rules", href: "/dashboard/alert-rules", enabled: true },
 ];
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
@@ -42,7 +43,11 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 className={`block rounded-lg px-3 py-2.5 text-sm transition ${
                   (pathname === item.href ||
                     (item.href === "/dashboard/monitoring" &&
-                      pathname.startsWith("/dashboard/monitoring/")))
+                    pathname.startsWith("/dashboard/monitoring/")) ||
+                  (item.href === "/dashboard/alerts" &&
+                    pathname.startsWith("/dashboard/alerts")) ||
+                  (item.href === "/dashboard/alert-rules" &&
+                    pathname.startsWith("/dashboard/alert-rules")))
                     ? "bg-blue-500/15 text-blue-300"
                     : "text-slate-400 hover:bg-slate-900 hover:text-white"
                 }`}

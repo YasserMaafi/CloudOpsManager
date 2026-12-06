@@ -12,6 +12,8 @@ import {
 import type { Project } from '../projects/project.entity.js';
 import type { Application } from '../applications/application.entity.js';
 import type { Metric } from '../monitoring/entities/metric.entity.js';
+import type { Alert } from '../alerts/entities/alert.entity.js';
+import type { AlertRule } from '../alerts/entities/alert-rule.entity.js';
 import { ServerProvider } from './server-provider.enum.js';
 import { ServerStatus } from './server-status.enum.js';
 
@@ -63,4 +65,10 @@ export class Server {
 
   @OneToMany('Metric', 'server')
   metrics: Metric[];
+
+  @OneToMany('AlertRule', 'server')
+  alertRules: AlertRule[];
+
+  @OneToMany('Alert', 'server')
+  alerts: Alert[];
 }

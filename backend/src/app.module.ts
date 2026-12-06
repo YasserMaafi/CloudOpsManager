@@ -13,6 +13,8 @@ import { ApplicationsModule } from './applications/applications.module.js';
 import monitoringConfig from './config/monitoring.config.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { MonitoringModule } from './monitoring/monitoring.module.js';
+import { AlertsModule } from './alerts/alerts.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
   imports: [
@@ -44,6 +46,8 @@ import { MonitoringModule } from './monitoring/monitoring.module.js';
     ServersModule,
     ApplicationsModule,
     MonitoringModule,
+    AlertsModule,
+    DashboardModule,
     HealthModule,
   ],
 })

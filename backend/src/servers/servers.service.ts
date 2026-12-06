@@ -11,6 +11,7 @@ import { QueryServersDto } from './dto/query-servers.dto.js';
 import { UpdateServerDto } from './dto/update-server.dto.js';
 import { Server } from './server.entity.js';
 import { Metric } from '../monitoring/entities/metric.entity.js';
+import { Alert } from '../alerts/entities/alert.entity.js';
 
 @Injectable()
 export class ServersService {
@@ -21,6 +22,8 @@ export class ServersService {
     private readonly projectRepository: Repository<Project>,
     @InjectRepository(Metric)
     private readonly metricRepository: Repository<Metric>,
+    @InjectRepository(Alert)
+    private readonly alertRepository: Repository<Alert>,
   ) {}
 
   async findAll(query: QueryServersDto) {
@@ -127,6 +130,9 @@ export class ServersService {
       throw new ConflictException(
         'Cannot delete a server with monitoring history',
       );
+    }
+    if ((await this.alertRepository.countBy({ serverId: id })) > 0) {
+      throw new ConflictException('Cannot delete a server with alert history');
     }
     if (server.applications.length > 0) {
       throw new ConflictException(
