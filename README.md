@@ -6,7 +6,7 @@ alert rules, and incidents.
 
 The application includes authentication, infrastructure management, simulated
 monitoring, alert incident management, and a cross-module analytics dashboard.
-Docker deployment is planned for a later phase.
+Docker Compose runs the production frontend, backend, and PostgreSQL services.
 
 ## Technology stack
 
@@ -25,134 +25,198 @@ cloudops manager/
 │   ├── src/
 │   │   ├── components/
 │   │   └── lib/
+│   ├── Dockerfile
 │   └── .env.example
 ├── backend/
 │   ├── src/
 │   │   ├── common/
 │   │   ├── config/
 │   │   └── health/
+│   ├── Dockerfile
 │   └── .env.example
 ├── docker-compose.yml
 └── .env.example
 ```
 
-## Prerequisites
+## Docker deployment (Linux VM or VPS)
 
-- Node.js 20 or later
-- npm
-- Docker Desktop with Docker Compose
+### Prerequisites and VM readiness
 
-## Installation
+- A Linux VM/VPS with a starting allocation of 2 vCPUs, 4 GB RAM, and 20 GB
+  disk; adjust for the number of users, metrics, and retention period.
+- Docker Engine with the Docker Compose v2 plugin, Git, and outbound access to
+  pull the Node.js and PostgreSQL images.
+- Allow SSH (TCP 22, preferably restricted to administrator IPs) and the
+  configured frontend port (TCP 3000 by default) in the VM firewall. Do not
+  open backend port 3001 or PostgreSQL port 5432.
 
-```powershell
-cd "C:\Users\2Much\Desktop\cloudops manager"
+Install Docker Engine and its Compose plugin using the official instructions
+for the VM's Linux distribution. Confirm `docker --version` and
+`docker compose version` before deployment.
 
-cd frontend
-npm install
-copy .env.example .env.local
-cd ..
+### First deployment
 
-cd backend
-npm install
-copy .env.example .env
-cd ..
-```
+1. Clone the repository and enter its root directory:
 
-From the workspace root, create a local Compose environment file:
+   ```sh
+   git clone https://github.com/YasserMaafi/CloudOpsManager.git cloudops-manager
+   cd cloudops-manager
+   ```
 
-```powershell
-copy .env.example .env
-```
+2. Create the deployment environment file and generate unique secrets:
 
-The safe development password in the example files is not a production secret.
+   ```sh
+   cp .env.example .env
+   openssl rand -hex 32
+   ```
 
-## Environment variables
+   Put separate generated values into `DB_PASSWORD` and `JWT_SECRET` in `.env`.
+   Keep the file private (`chmod 600 .env`), change `FRONTEND_URL` to the
+   browser-visible origin, and set `FRONTEND_HOST_PORT` if port 3000 is already
+   occupied. Do not paste secrets into shell commands, source control, or
+   support logs. The example secret strings are placeholders and are rejected
+   by production startup validation.
 
-Backend and database variables:
+3. Build and start the application:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `DB_HOST` | `127.0.0.1` | PostgreSQL host |
-| `DB_PORT` | `5433` | Host PostgreSQL port |
-| `DB_USERNAME` | `cloudops` | PostgreSQL user |
-| `DB_PASSWORD` | `cloudops_dev_password` | PostgreSQL password |
-| `DB_DATABASE` | `cloudops` | PostgreSQL database |
-| `PORT` | `3001` | NestJS HTTP port |
-| `FRONTEND_URL` | `http://localhost:3000` | Allowed frontend CORS origin |
-| `JWT_SECRET` | Development fallback | Secret used to sign and verify access tokens |
-| `JWT_EXPIRES_IN` | `1h` | Access-token lifetime |
-| `MONITORING_INTERVAL_SECONDS` | `10` | Interval between simulated server measurements |
-| `METRIC_RETENTION_DAYS` | `30` | Monitoring data retention period |
+   ```sh
+   docker compose up -d --build
+   ```
 
-Frontend:
+   Compose starts PostgreSQL, waits for its readiness check, runs the
+   single-instance migration job, waits for the backend health check, and then
+   starts the frontend.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3001/api` | NestJS API base URL |
+4. Verify container health and the frontend-to-backend path:
 
-Never commit `.env`, `.env.local`, or real secrets.
+   ```sh
+   docker compose ps
+   curl --fail http://localhost:3000/api/health
+   ```
 
-## Start PostgreSQL
+   The frontend is available at `http://<server-address>:<FRONTEND_HOST_PORT>`
+   (port 3000 by default). Register an initial account through the app and use
+   the login page. Backend logs are available with the commands below.
 
-Run this command from the workspace root:
+The browser calls the same-origin `/api` path. Next.js forwards those requests
+to `http://backend:3001` on the private Compose network. The backend and
+database are not published to host ports, and the frontend build does not
+embed a host-specific or `localhost` backend URL. `NEXT_PUBLIC_API_URL` should
+remain `/api`; if the internal backend address or port changes, keep
+`BACKEND_INTERNAL_URL` aligned and rebuild the frontend.
 
-```powershell
-docker compose up -d postgres
+### Deployment environment
+
+The root `.env.example` documents the variables used by Compose:
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL database and credentials; password must be a generated secret |
+| `DB_HOST`, `DB_PORT` | Database address for the deployment; Compose overrides these for app containers to `database:5432` |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | JWT signing secret and token lifetime |
+| `PORT` | Backend container listen port (3001 by default) |
+| `FRONTEND_URL` | Browser-visible origin allowed by backend CORS |
+| `FRONTEND_HOST_PORT` | Host port published for the frontend (3000 by default) |
+| `NEXT_PUBLIC_API_URL` | Frontend API base path; keep `/api` for same-origin proxying |
+| `BACKEND_INTERNAL_URL` | Backend service URL used by the Next.js API rewrite (`http://backend:3001` by default) |
+| `MONITORING_INTERVAL_SECONDS` | Simulator interval |
+| `METRIC_RETENTION_DAYS` | Persisted metric retention period |
+
+`NODE_ENV=production` enables strict backend validation for required variables,
+secret length/placeholders, ports, and monitoring settings. The example file
+contains no usable production secrets. `.env`, `.env.*` deployment files, and
+database backup files are ignored by Git.
+
+### Operations and migrations
+
+```sh
+# Status, health, and logs
 docker compose ps
+docker compose logs -f frontend
+docker compose logs -f backend
+docker compose logs -f database
+docker compose logs migrate
+docker compose exec database sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+# Start, stop, and rebuild
+docker compose up -d
+docker compose stop
+docker compose up -d --build
+
+# Migration status and manual apply (the normal `up` runs migrations first)
+docker compose run --rm --entrypoint ./node_modules/.bin/typeorm migrate migration:show -d dist/config/typeorm.config.js
+docker compose run --rm migrate
+
+# Inspect the persistent database volume
+docker volume ls
+docker volume inspect cloudops-manager_postgres_data
 ```
 
-PostgreSQL uses the named `postgres_data` volume and keeps data across container
-restarts. Stop it without deleting data:
+Migrations use the existing TypeORM files compiled into `backend/dist/migrations`
+and run in a one-shot `migrate` service before the backend starts. `synchronize`
+remains disabled. The backend service does not run migrations itself, so scaling
+backend replicas will not launch concurrent migration jobs. A failed migration
+leaves the migration service failed and prevents the backend from starting;
+inspect `docker compose logs migrate`, fix the cause, then rerun the migration
+service.
 
-```powershell
-docker compose stop postgres
+Back up and restore PostgreSQL using the database container's own credentials:
+
+```sh
+mkdir -p backups
+docker compose exec -T database sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "backups/cloudops-$(date +%F-%H%M%S).sql"
+docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' < backups/cloudops-backup.sql
 ```
 
-Remove it and its data only when explicitly required:
+Restore into an appropriate empty database after stopping application writes.
+Keep backups encrypted and outside the VM as well as locally; the repository
+ignores the `backups/` directory.
 
-```powershell
-docker compose down -v
+To update after a Git pull:
+
+```sh
+git pull
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100 backend migrate
 ```
 
-## Start the backend
+PostgreSQL data is stored in the named `cloudops-manager_postgres_data` volume
+and survives ordinary container restarts and `docker compose down`. **Warning:
+`docker compose down -v` permanently deletes the PostgreSQL volume and all
+persistent database data. Do not use it as routine cleanup.**
 
-```powershell
+Only the frontend host port is exposed. Use a managed firewall and restrict
+SSH. HTTPS termination and a reverse proxy are optional deployment additions;
+they are not bundled into this Compose setup. This repository has been
+validated locally with Docker Compose; no VPS deployment is claimed.
+
+## Local development
+
+For running Next.js and NestJS directly on the host, use Node.js 24 LTS and npm.
+Copy `backend/.env.example` to `backend/.env` and
+`frontend/.env.example` to `frontend/.env.local`; set the backend database host
+and port to a PostgreSQL instance reachable from the host, and replace the
+development secret placeholders. Then install and run each project:
+
+```sh
 cd backend
+npm ci
+npm run migration:run
 npm run start:dev
 ```
 
-The API listens at `http://localhost:3001/api` by default.
+In another terminal:
 
-## Start the frontend
-
-In a separate terminal:
-
-```powershell
+```sh
 cd frontend
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`.
-
-## Test the health endpoint
-
-With the backend running:
-
-```powershell
-curl http://localhost:3001/api/health
-```
-
-Expected response:
-
-```json
-{
-  "status": "ok",
-  "service": "CloudOps Manager API"
-}
-```
-
-The landing page displays **Connected** after a successful request and
-**Disconnected** when the backend cannot be reached.
+The API listens at `http://localhost:3001/api`, and the frontend at
+`http://localhost:3000`. The local frontend's `/api` rewrite defaults to
+`http://localhost:3001`; no container service name is used by the browser.
 
 ## Authentication foundation
 

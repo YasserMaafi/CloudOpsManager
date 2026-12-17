@@ -1,5 +1,8 @@
 import 'dotenv/config';
 import { DataSource } from 'typeorm';
+import { validateEnvironment } from './validate-environment.js';
+
+validateEnvironment(process.env);
 
 export default new DataSource({
   type: 'postgres',

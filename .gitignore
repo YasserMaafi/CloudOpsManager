@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+backups/
 backend/.env
 frontend/.env
 backend/node_modules/

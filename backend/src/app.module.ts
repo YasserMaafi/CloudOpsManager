@@ -15,6 +15,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { MonitoringModule } from './monitoring/monitoring.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { validateEnvironment } from './config/validate-environment.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
       isGlobal: true,
       load: [databaseConfig, authConfig, monitoringConfig],
       envFilePath: ['.env'],
+      validate: validateEnvironment,
     }),
     ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
