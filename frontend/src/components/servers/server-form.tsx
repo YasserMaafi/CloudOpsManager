@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export interface ServerFormValues {
   name: string;
@@ -46,10 +46,6 @@ export function ServerForm({
     ...initial,
   });
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setValues({ ...blankValues, ...initial });
-  }, [initial]);
 
   function update<K extends keyof ServerFormValues>(
     key: K,

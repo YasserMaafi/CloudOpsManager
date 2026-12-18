@@ -28,8 +28,6 @@ export default function ProjectsPage() {
   const [success, setSuccess] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [projectRows, teamRows] = await Promise.all([
         apiRequest<Project[]>("/projects"),
@@ -44,7 +42,10 @@ export default function ProjectsPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
+  }, [load]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

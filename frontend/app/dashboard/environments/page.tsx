@@ -26,8 +26,6 @@ export default function EnvironmentsPage() {
   const [success, setSuccess] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [environmentRows, projectRows] = await Promise.all([
         apiRequest<EnvironmentRow[]>("/environments"),
@@ -42,7 +40,10 @@ export default function EnvironmentsPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
+  }, [load]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

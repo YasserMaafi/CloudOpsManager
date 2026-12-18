@@ -50,8 +50,6 @@ export default function ApplicationsPage() {
   const [details, setDetails] = useState<ApplicationRow | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams();
       if (name) params.set("name", name);
@@ -77,7 +75,10 @@ export default function ApplicationsPage() {
     }
   }, [name, status, serverId, environmentId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
+  }, [load]);
 
   async function saveApplication(values: ApplicationFormValues) {
     setError("");
@@ -141,6 +142,7 @@ export default function ApplicationsPage() {
         />
         {showForm && (
           <ApplicationForm
+            key={editing?.id ?? "new"}
             initial={editing ? {
               name: editing.name,
               version: editing.version,

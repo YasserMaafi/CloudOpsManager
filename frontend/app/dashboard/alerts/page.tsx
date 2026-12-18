@@ -50,7 +50,6 @@ export default function AlertsPage() {
   const load = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
-    setError("");
     try {
       const params = new URLSearchParams({ page: String(page), limit: String(limit) });
       if (status) params.set("status", status);
@@ -72,9 +71,12 @@ export default function AlertsPage() {
   }, [page, serverId, severity, status]);
 
   useEffect(() => {
-    void load();
+    const initial = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => void load(), 10_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
   }, [load]);
 
   useEffect(() => {

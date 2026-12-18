@@ -18,11 +18,17 @@ export class User {
   @Column({ unique: true })
   email: string;
 
+  @Column({ type: 'varchar', length: 150, nullable: true })
+  fullName: string | null;
+
   @Column({ select: false })
   passwordHash: string;
 
   @Column({ type: 'enum', enum: UserRole, default: UserRole.VIEWER })
   role: UserRole;
+
+  @Column({ default: true })
+  isActive: boolean;
 
   @Column({ nullable: true })
   teamId: number | null;

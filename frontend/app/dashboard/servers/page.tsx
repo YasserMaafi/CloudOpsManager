@@ -34,8 +34,6 @@ export default function ServersPage() {
   const [details, setDetails] = useState<ServerRow | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -56,7 +54,10 @@ export default function ServersPage() {
     }
   }, [search, provider, status, projectId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
+  }, [load]);
 
   async function saveServer(values: ServerFormValues) {
     setError("");
@@ -124,6 +125,7 @@ export default function ServersPage() {
         />
         {showForm && (
           <ServerForm
+            key={editing?.id ?? "new"}
             initial={editing ? {
               name: editing.name,
               provider: editing.provider,

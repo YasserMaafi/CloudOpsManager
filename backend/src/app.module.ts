@@ -16,6 +16,7 @@ import { MonitoringModule } from './monitoring/monitoring.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { validateEnvironment } from './config/validate-environment.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { validateEnvironment } from './config/validate-environment.js';
       }),
     }),
     AuthModule,
+    UsersModule,
     TeamModule,
     ProjectModule,
     EnvironmentModule,

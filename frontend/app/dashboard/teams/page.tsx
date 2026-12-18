@@ -12,6 +12,14 @@ interface Team {
   projects?: { id: number }[];
 }
 
+interface UserOption {
+  id: string;
+  email: string;
+  fullName: string | null;
+  role: "ADMIN" | "DEVOPS" | "VIEWER";
+  isActive: boolean;
+}
+
 export default function TeamsPage() {
   const { canManage } = useAuthenticatedRole();
   const [teams, setTeams] = useState<Team[]>([]);
@@ -19,13 +27,12 @@ export default function TeamsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [memberTeamId, setMemberTeamId] = useState<number | null>(null);
   const [memberUserId, setMemberUserId] = useState("");
+  const [users, setUsers] = useState<UserOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       setTeams(await apiRequest<Team[]>("/teams"));
     } catch (err) {
@@ -36,8 +43,16 @@ export default function TeamsPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
   }, [load]);
+
+  useEffect(() => {
+    if (!canManage) return;
+    apiRequest<{ items: UserOption[] }>("/users?limit=100")
+      .then((result) => setUsers(result.items.filter((user) => user.isActive)))
+      .catch(() => setUsers([]));
+  }, [canManage]);
 
   async function saveTeam(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,7 +129,10 @@ export default function TeamsPage() {
 
       {memberTeamId && (
         <form onSubmit={addMember} className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-4 sm:flex-row">
-          <input value={memberUserId} onChange={(event) => setMemberUserId(event.target.value)} required placeholder="User UUID" className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-sm outline-none" />
+            <select value={memberUserId} onChange={(event) => setMemberUserId(event.target.value)} required className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm outline-none">
+              <option value="">Select an active user</option>
+              {users.map((user) => <option key={user.id} value={user.id}>{user.fullName ? `${user.fullName} (${user.email})` : user.email}</option>)}
+            </select>
           <button type="submit" className="rounded-xl bg-blue-500 px-5 py-3 text-sm font-semibold">Add member</button>
           <button type="button" onClick={() => setMemberTeamId(null)} className="rounded-xl border border-slate-700 px-4 py-3 text-sm">Cancel</button>
         </form>

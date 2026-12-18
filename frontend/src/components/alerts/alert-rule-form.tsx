@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export interface AlertRuleFormValues {
   name: string;
@@ -37,18 +37,6 @@ export function AlertRuleForm({
     ...initial,
   });
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setValues({
-      name: "",
-      metricType: "CPU",
-      threshold: 80,
-      severity: "HIGH",
-      serverId: servers[0]?.id ?? 0,
-      enabled: true,
-      ...initial,
-    });
-  }, [initial, servers]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

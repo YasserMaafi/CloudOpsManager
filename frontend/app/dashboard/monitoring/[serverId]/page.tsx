@@ -51,11 +51,12 @@ export default function ServerMonitoringPage() {
 function ServerMonitoringContent() {
   const params = useParams<{ serverId: string }>();
   const serverId = Number(params.serverId);
+  const invalidServerId = !Number.isSafeInteger(serverId) || serverId <= 0;
   const [server, setServer] = useState<ServerRecord | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [history, setHistory] = useState<MonitoringPoint[]>([]);
   const [range, setRange] = useState(ranges[0].value);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!invalidServerId);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
 
@@ -91,9 +92,7 @@ function ServerMonitoringContent() {
   }, [range, serverId]);
 
   useEffect(() => {
-    if (!Number.isSafeInteger(serverId) || serverId <= 0) {
-      setError("Invalid server ID");
-      setLoading(false);
+    if (invalidServerId) {
       return;
     }
     apiRequest<ServerRecord>(`/servers/${serverId}`)
@@ -101,12 +100,15 @@ function ServerMonitoringContent() {
       .catch((err: unknown) =>
         setError(err instanceof Error ? err.message : "Unable to load server"),
       );
-  }, [serverId]);
+  }, [invalidServerId, serverId]);
 
   useEffect(() => {
-    void loadMetrics();
+    const initial = window.setTimeout(() => void loadMetrics(), 0);
     const timer = window.setInterval(() => void loadMetrics(), 10_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
   }, [loadMetrics]);
 
   const measurements = [
@@ -115,6 +117,7 @@ function ServerMonitoringContent() {
     { label: "Average CPU", value: summary?.averageCpuUsage, unit: "%" },
     { label: "Average RAM", value: summary?.averageRamUsage, unit: "%" },
   ];
+  const displayError = invalidServerId ? "Invalid server ID" : error;
 
   return (
     <DashboardLayout>
@@ -144,7 +147,7 @@ function ServerMonitoringContent() {
           </select>
         </label>
       </div>
-      {error && <div className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
+      {displayError && <div className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{displayError}</div>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {measurements.map((item) => (
           <div key={item.label} className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5">

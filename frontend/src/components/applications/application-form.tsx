@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export interface ApplicationFormValues {
   name: string;
@@ -47,17 +47,6 @@ export function ApplicationForm({
     ...initial,
   });
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setValues({
-      name: "",
-      version: "",
-      status: "STOPPED",
-      serverId: 0,
-      environmentId: 0,
-      ...initial,
-    });
-  }, [initial]);
 
   const selectedServer = servers.find((server) => server.id === values.serverId);
   const compatibleEnvironments = selectedServer

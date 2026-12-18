@@ -34,7 +34,7 @@ export async function apiRequest<T>(
 
   if (response.status === 401 && typeof window !== "undefined") {
     window.localStorage.removeItem("cloudops_access_token");
-    window.location.assign("/login");
+    window.location.replace("/login");
   }
 
   if (!response.ok) {

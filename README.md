@@ -7,6 +7,9 @@ alert rules, and incidents.
 The application includes authentication, infrastructure management, simulated
 monitoring, alert incident management, and a cross-module analytics dashboard.
 Docker Compose runs the production frontend, backend, and PostgreSQL services.
+Additional documentation is in `docs/FINAL_AUDIT.md`,
+`docs/DATABASE_DESIGN.md`, `docs/ROLE_PERMISSIONS.md`,
+`docs/PROFESSOR_DEMO.md`, and `docs/VPS_DEPLOYMENT.md`.
 
 ## Technology stack
 

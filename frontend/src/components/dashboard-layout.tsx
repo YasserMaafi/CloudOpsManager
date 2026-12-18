@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode } from "react";
+import { useAuthenticatedRole } from "@/hooks/use-authenticated-role";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", enabled: true },
@@ -14,11 +15,14 @@ const navigation = [
   { label: "Monitoring", href: "/dashboard/monitoring", enabled: true },
   { label: "Alerts", href: "/dashboard/alerts", enabled: true },
   { label: "Alert Rules", href: "/dashboard/alert-rules", enabled: true },
+  { label: "Users", href: "/dashboard/users", enabled: true, adminOnly: true },
+  { label: "Profile", href: "/dashboard/profile", enabled: true },
 ];
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { profile } = useAuthenticatedRole();
 
   function logout() {
     window.localStorage.removeItem("cloudops_access_token");
@@ -36,7 +40,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         </Link>
         <nav className="mt-8 space-y-1" aria-label="Dashboard navigation">
           {navigation.map((item) =>
-            item.enabled ? (
+            item.adminOnly && profile?.role !== "ADMIN" ? null : item.enabled ? (
               <Link
                 key={item.label}
                 href={item.href}

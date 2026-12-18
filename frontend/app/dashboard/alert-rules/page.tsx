@@ -41,8 +41,6 @@ export default function AlertRulesPage() {
   const [editing, setEditing] = useState<AlertRuleRow | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     const params = new URLSearchParams({ limit: "100" });
     if (serverFilter) params.set("serverId", serverFilter);
     if (enabledFilter) params.set("enabled", enabledFilter);
@@ -56,7 +54,10 @@ export default function AlertRulesPage() {
     }
   }, [enabledFilter, serverFilter]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(initial);
+  }, [load]);
 
   useEffect(() => {
     apiRequest<ServerResponse>("/servers?limit=100")
@@ -140,6 +141,7 @@ export default function AlertRulesPage() {
       {showForm && canManage && (
         <div className="mb-5">
           <AlertRuleForm
+            key={editing?.id ?? "new"}
             initial={editing ? {
               name: editing.name,
               metricType: editing.metricType,

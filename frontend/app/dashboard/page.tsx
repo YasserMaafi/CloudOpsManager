@@ -104,7 +104,6 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     const currentRequestId = ++requestId.current;
-    setError("");
     try {
       const [overviewResult, monitoringResult, activityResult] = await Promise.all([
         apiRequest<DashboardOverview>("/dashboard/overview"),
@@ -129,9 +128,12 @@ export default function DashboardPage() {
   }, [range]);
 
   useEffect(() => {
-    void load();
+    const initial = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => void load(), 30_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
   }, [load]);
 
   const stats = overview
