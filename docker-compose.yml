@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 name: cloudops-manager
 
 services:
@@ -111,3 +112,118 @@ networks:
     internal: true
   frontend-edge:
     driver: bridge
+=======
+name: cloudops-manager
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Set DB_DATABASE in .env}
+      POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a strong DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - cloudops-internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  migrate:
+    image: cloudops-manager-migrate:local
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file: ${DEPLOY_ENV_FILE:-.env}
+    environment:
+      NODE_ENV: production
+      DB_HOST: database
+      DB_PORT: "5432"
+    command: ["npm", "run", "migration:run:prod"]
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - cloudops-internal
+
+  backend:
+    image: cloudops-manager-backend:local
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file: ${DEPLOY_ENV_FILE:-.env}
+    environment:
+      NODE_ENV: production
+      DB_HOST: database
+      DB_PORT: "5432"
+    expose:
+      - "${PORT:-3001}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"const p=process.env.PORT||3001;fetch('http://127.0.0.1:'+p+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    networks:
+      - cloudops-internal
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
+        BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:3001}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    networks:
+      - frontend-edge
+      - cloudops-internal
+
+volumes:
+  postgres_data:
+
+networks:
+  cloudops-internal:
+    driver: bridge
+    internal: true
+  frontend-edge:
+    driver: bridge
+>>>>>>> origin/main

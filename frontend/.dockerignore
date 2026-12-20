@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 node_modules
 .next
 out
@@ -5,3 +6,12 @@ coverage
 .git
 .env*
 npm-debug.log*
+=======
+node_modules
+.next
+out
+coverage
+.git
+.env*
+npm-debug.log*
+>>>>>>> origin/main

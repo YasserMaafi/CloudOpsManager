@@ -1,3 +1,8 @@
+<<<<<<< HEAD
 {
     "chat.permissions.default": "autopilot"
+=======
+{
+    "chat.permissions.default": "autopilot"
+>>>>>>> origin/main
 }
